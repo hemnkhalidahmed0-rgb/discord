@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voxcord - Real Chat</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #1a1a1f;
+            --bg-secondary: #25252d;
+            --bg-tertiary: #2f2f3a;
+            --bg-input: #1f1f26;
+            --accent-primary: #ff4d6a;
+            --accent-secondary: #00d9ff;
+            --text-primary: #ffffff;
+            --text-secondary: #b8b8c8;
+            --text-muted: #7a7a8a;
+            --success: #2ecc71;
+            --online: #43b581;
+            --warning: #f39c12;
+            --shadow: rgba(0, 0, 0, 0.5);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Setup Modal */
+        .setup-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+
+        .setup-content {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .setup-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .setup-logo {
+            font-size: 48px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .setup-subtitle {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-input);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 15px;
+            font-family: 'DM Sans', sans-serif;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            background: var(--bg-tertiary);
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .color-option {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.selected {
+            border-color: white;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+        }
+
+        .setup-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 8px;
+        }
+
+        .setup-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(255, 77, 106, 0.4);
+        }
+
+        .setup-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .room-code-display {
+            background: var(--bg-input);
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+            margin: 16px 0;
+        }
+
+        .room-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent-primary);
+            letter-spacing: 2px;
+        }
+
+        .copy-btn {
+            margin-top: 8px;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 6px;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Server Sidebar */
+        .server-list {
+            width: 72px;
+            background: var(--bg-primary);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px 0;
+            gap: 8px;
+            overflow-y: auto;
+        }
+
+        .server-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            position: relative;
+        }
+
+        .server-icon span {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Channel Sidebar */
+        .channel-sidebar {
+            width: 240px;
+            background: var(--bg-secondary);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .server-header {
+            padding: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .channels {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 8px;
+        }
+
+        .category-header {
+            padding: 8px 12px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .channel-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            margin-bottom: 16px;
+        }
+
+        .channel-item {
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            font-size: 15px;
+        }
+
+        .channel-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+        }
+
+        .channel-item.active {
+            background: rgba(255, 77, 106, 0.15);
+            color: var(--text-primary);
+        }
+
+        .channel-item.voice-active {
+            background: rgba(67, 181, 129, 0.15);
+            color: var(--online);
+        }
+
+        .user-area {
+            padding: 12px;
+            background: var(--bg-primary);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            position: relative;
+        }
+
+        .user-status {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--online);
+            border: 3px solid var(--bg-primary);
+        }
+
+        .user-info {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .user-info:hover {
+            opacity: 0.8;
+        }
+
+        .user-name {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .user-tag {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Main Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-primary);
+        }
+
+        .chat-header {
+            height: 56px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .channel-name {
+            font-weight: 700;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .channel-topic {
+            color: var(--text-muted);
+            font-size: 13px;
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            padding-left: 12px;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            display: flex;
+            gap: 16px;
+            padding: 4px 12px;
+            border-radius: 4px;
+            transition: background 0.2s;
+            animation: messageSlide 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .message-content {
+            flex: 1;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .message-author {
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .message-timestamp {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .message-text {
+            font-size: 15px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            word-wrap: break-word;
+        }
+
+        .system-message {
+            padding: 8px 12px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-style: italic;
+        }
+
+        .message-input-container {
+            padding: 16px;
+        }
+
+        .message-input-wrapper {
+            background: var(--bg-input);
+            border-radius: 8px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+
+        .message-input-wrapper:focus-within {
+            box-shadow: 0 0 0 2px var(--accent-primary);
+        }
+
+        .message-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-size: 15px;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .message-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* Members Sidebar */
+        .members-sidebar {
+            width: 240px;
+            background: var(--bg-secondary);
+            border-left: 1px solid rgba(255, 255, 255, 0.05);
+            overflow-y: auto;
+            padding: 16px 8px;
+        }
+
+        .members-category-header {
+            padding: 8px 12px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .member-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .member-item {
+            padding: 8px 12px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .member-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .member-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            position: relative;
+        }
+
+        .member-status {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid var(--bg-secondary);
+            background: var(--online);
+        }
+
+        .member-name {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* Voice Chat Panel */
+        .voice-panel {
+            position: fixed;
+            bottom: 16px;
+            right: 256px;
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 8px 24px var(--shadow);
+            min-width: 300px;
+            animation: voicePanelSlide 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+        }
+
+        @keyframes voicePanelSlide {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .voice-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .voice-channel-name {
+            font-weight: 700;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--online);
+        }
+
+        .voice-participants {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .voice-participant {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .voice-participant.speaking {
+            background: rgba(67, 181, 129, 0.15);
+            box-shadow: 0 0 0 2px var(--online);
+            animation: speaking 0.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes speaking {
+            to {
+                box-shadow: 0 0 0 3px var(--online);
+            }
+        }
+
+        .voice-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .voice-control-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .voice-control-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .voice-control-btn.active {
+            background: var(--online);
+        }
+
+        .voice-control-btn.muted {
+            background: var(--accent-primary);
+        }
+
+        .voice-control-btn.disconnect {
+            background: var(--accent-primary);
+        }
+
+        .voice-control-btn.disconnect:hover {
+            background: #ff3355;
+        }
+
+        /* Icons */
+        svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .status-indicator {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            background: var(--bg-tertiary);
+            padding: 12px 20px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--online);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .info-text {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <!-- Setup Modal -->
+    <div class="setup-modal" id="setupModal">
+        <div class="setup-content">
+            <div class="setup-header">
+                <div class="setup-logo">Voxcord</div>
+                <div class="setup-subtitle">Chat with friends in real-time</div>
+            </div>
+
+            <div id="setupForm">
+                <div class="form-group">
+                    <label class="form-label">Your Name</label>
+                    <input type="text" class="form-input" id="usernameInput" placeholder="Enter your name" maxlength="20">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Choose Avatar Color</label>
+                    <div class="color-grid" id="colorGrid"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Room Code</label>
+                    <input type="text" class="form-input" id="roomCodeInput" placeholder="Leave empty to create new room" style="text-transform: uppercase;">
+                </div>
+
+                <div class="info-text">
+                    💡 Create a room and share the code with friends, or enter a friend's code to join their room!
+                </div>
+
+                <button class="setup-btn" id="setupBtn" onclick="completeSetup()">Start Chatting</button>
+            </div>
+
+            <div id="roomCodeDisplay" style="display:none;">
+                <div class="room-code-display">
+                    <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">✨ Your Room Code:</div>
+                    <div class="room-code" id="generatedRoomCode"></div>
+                    <button class="copy-btn" onclick="copyRoomCode()">📋 Copy Code</button>
+                </div>
+                <div class="info-text" style="margin: 16px 0;">
+                    Share this code with your friends so they can join your room!
+                </div>
+                <button class="setup-btn" onclick="enterRoom()">Enter Room</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Indicator -->
+    <div class="status-indicator" id="statusIndicator">
+        <div class="status-dot"></div>
+        <span id="statusText">Connecting...</span>
+    </div>
+
+    <!-- Main App -->
+    <div class="container" id="mainApp" style="display:none;">
+        <div class="server-list">
+            <div class="server-icon">
+                <span>V</span>
+            </div>
+        </div>
+
+        <div class="channel-sidebar">
+            <div class="server-header">
+                <span id="serverName">Voxcord</span>
+            </div>
+            
+            <div class="channels">
+                <div class="category-header">TEXT CHANNELS</div>
+                <div class="channel-list">
+                    <div class="channel-item active">
+                        <svg viewBox="0 0 20 20" style="width:18px;height:18px">
+                            <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
+                        </svg>
+                        <span>general</span>
+                    </div>
+                </div>
+
+                <div class="category-header">VOICE CHANNELS</div>
+                <div class="channel-list">
+                    <div class="channel-item" id="voiceChannelBtn" onclick="toggleVoice()">
+                        <svg viewBox="0 0 20 20" style="width:18px;height:18px">
+                            <path d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z"/>
+                        </svg>
+                        <span>Voice Chat</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="user-area">
+                <div class="user-avatar" id="userAvatar">
+                    <div class="user-status"></div>
+                </div>
+                <div class="user-info" onclick="editProfile()">
+                    <div class="user-name" id="displayUsername">User</div>
+                    <div class="user-tag" id="userRoomCode">#0000</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-area">
+            <div class="chat-header">
+                <div class="channel-name">
+                    <svg viewBox="0 0 20 20" style="width:20px;height:20px">
+                        <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
+                    </svg>
+                    <span>general</span>
+                </div>
+                <div class="channel-topic">Room: <span id="roomCodeHeader"></span></div>
+            </div>
+
+            <div class="messages" id="messagesContainer"></div>
+
+            <div class="message-input-container">
+                <div class="message-input-wrapper">
+                    <input 
+                        type="text" 
+                        class="message-input" 
+                        id="messageInput"
+                        placeholder="Message #general"
+                        onkeypress="handleKeyPress(event)"
+                    />
+                </div>
+            </div>
+        </div>
+
+        <div class="members-sidebar">
+            <div class="members-category-header">ONLINE — <span id="onlineCount">0</span></div>
+            <div class="member-list" id="onlineMembers"></div>
+        </div>
+    </div>
+
+    <!-- Voice Chat Panel -->
+    <div class="voice-panel" id="voicePanel">
+        <div class="voice-panel-header">
+            <div class="voice-channel-name">
+                <svg viewBox="0 0 20 20" style="width:16px;height:16px">
+                    <path d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z"/>
+                </svg>
+                <span>Voice Chat</span>
+            </div>
+        </div>
+        <div class="voice-participants" id="voiceParticipants"></div>
+        <div class="voice-controls">
+            <button class="voice-control-btn" id="micBtn" onclick="toggleMic()">
+                <svg viewBox="0 0 20 20" style="width:16px;height:16px">
+                    <path d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z"/>
+                </svg>
+            </button>
+            <button class="voice-control-btn disconnect" onclick="toggleVoice()">
+                Disconnect
+            </button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script>
+        // App State
+        const appState = {
+            username: '',
+            userColor: '#ff4d6a',
+            roomCode: '',
+            userId: '',
+            peer: null,
+            connections: {},
+            inVoice: false,
+            micMuted: false,
+            localStream: null,
+            audioConnections: {}
+        };
+
+        const colors = [
+            '#ff4d6a', '#ff6b9d', '#c06cf6', '#8b5cf6',
+            '#6366f1', '#3b82f6', '#0ea5e9', '#00d9ff',
+            '#14b8a6', '#10b981', '#22c55e', '#84cc16',
+            '#eab308', '#f59e0b', '#f97316', '#ef4444'
+        ];
+
+        const DATA_CHANNEL = 'voxcord-data';
+
+        // Initialize
+        function init() {
+            renderColorGrid();
+            const savedUsername = localStorage.getItem('voxcord_username');
+            const savedColor = localStorage.getItem('voxcord_color');
+            
+            if (savedUsername) {
+                document.getElementById('usernameInput').value = savedUsername;
+            }
+            if (savedColor) {
+                appState.userColor = savedColor;
+                selectColor(savedColor);
+            }
+
+            // Check for room code in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomFromUrl = urlParams.get('room');
+            if (roomFromUrl) {
+                document.getElementById('roomCodeInput').value = roomFromUrl.toUpperCase();
+            }
+        }
+
+        // Render color grid
+        function renderColorGrid() {
+            const grid = document.getElementById('colorGrid');
+            grid.innerHTML = colors.map(color => `
+                <div class="color-option ${color === appState.userColor ? 'selected' : ''}" 
+                     style="background: ${color}" 
+                     onclick="selectColor('${color}')"></div>
+            `).join('');
+        }
+
+        // Select color
+        function selectColor(color) {
+            appState.userColor = color;
+            document.querySelectorAll('.color-option').forEach(el => {
+                el.classList.toggle('selected', el.style.background === color);
+            });
+        }
+
+        // Complete setup
+        function completeSetup() {
+            const username = document.getElementById('usernameInput').value.trim();
+            let roomCode = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+
+            if (!username) {
+                alert('Please enter your name!');
+                return;
+            }
+
+            appState.username = username;
+            localStorage.setItem('voxcord_username', username);
+            localStorage.setItem('voxcord_color', appState.userColor);
+
+            if (!roomCode) {
+                // Generate new room code
+                roomCode = generateRoomCode();
+                appState.roomCode = roomCode;
+                document.getElementById('generatedRoomCode').textContent = roomCode;
+                document.getElementById('setupForm').style.display = 'none';
+                document.getElementById('roomCodeDisplay').style.display = 'block';
+            } else {
+                appState.roomCode = roomCode;
+                enterRoom();
+            }
+        }
+
+        // Generate room code
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // Copy room code
+        function copyRoomCode() {
+            const code = document.getElementById('generatedRoomCode').textContent;
+            const shareUrl = `${window.location.origin}${window.location.pathname}?room=${code}`;
+            
+            navigator.clipboard.writeText(shareUrl).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✓ Copied Link!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        // Enter room
+        function enterRoom() {
+            document.getElementById('setupModal').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'flex';
+            
+            // Update UI
+            document.getElementById('displayUsername').textContent = appState.username;
+            document.getElementById('userRoomCode').textContent = `#${appState.roomCode}`;
+            document.getElementById('roomCodeHeader').textContent = appState.roomCode;
+            document.getElementById('userAvatar').style.background = appState.userColor;
+            document.getElementById('userAvatar').innerHTML = `<span>${appState.username.charAt(0).toUpperCase()}</span><div class="user-status"></div>`;
+            
+            // Initialize peer connection
+            initializePeer();
+        }
+
+        // Initialize PeerJS
+        function initializePeer() {
+            const peerId = `${appState.roomCode}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+            appState.userId = peerId;
+
+            updateStatus('Connecting...', false);
+
+            appState.peer = new Peer(peerId, {
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:global.stun.twilio.com:3478' }
+                    ]
+                }
+            });
+
+            appState.peer.on('open', (id) => {
+                updateStatus('Connected', true);
+                addSystemMessage(`Welcome to room ${appState.roomCode}!`);
+                addSystemMessage('Share the room code with friends to invite them!');
+                
+                // Add self to members list
+                addMember({
+                    userId: appState.userId,
+                    username: appState.username,
+                    color: appState.userColor
+                });
+
+                // Discover other peers in the same room
+                discoverPeers();
+            });
+
+            appState.peer.on('connection', (conn) => {
+                setupConnection(conn);
+            });
+
+            appState.peer.on('call', (call) => {
+                if (appState.localStream) {
+                    call.answer(appState.localStream);
+                    setupAudioConnection(call);
+                }
+            });
+
+            appState.peer.on('error', (error) => {
+                console.error('Peer error:', error);
+                if (error.type === 'unavailable-id') {
+                    // ID taken, reconnect with new ID
+                    setTimeout(() => initializePeer(), 1000);
+                }
+            });
+
+            appState.peer.on('disconnected', () => {
+                updateStatus('Disconnected', false);
+                appState.peer.reconnect();
+            });
+        }
+
+        // Discover peers
+        function discoverPeers() {
+            // Store peer ID in localStorage for discovery
+            const roomPeers = JSON.parse(localStorage.getItem(`voxcord_room_${appState.roomCode}`) || '[]');
+            
+            // Add self
+            if (!roomPeers.includes(appState.userId)) {
+                roomPeers.push(appState.userId);
+                localStorage.setItem(`voxcord_room_${appState.roomCode}`, JSON.stringify(roomPeers));
+            }
+
+            // Connect to other peers
+            roomPeers.forEach(peerId => {
+                if (peerId !== appState.userId && !appState.connections[peerId]) {
+                    connectToPeer(peerId);
+                }
+            });
+
+            // Check for new peers periodically
+            setInterval(() => {
+                const currentPeers = JSON.parse(localStorage.getItem(`voxcord_room_${appState.roomCode}`) || '[]');
+                currentPeers.forEach(peerId => {
+                    if (peerId !== appState.userId && !appState.connections[peerId]) {
+                        connectToPeer(peerId);
+                    }
+                });
+            }, 5000);
+        }
+
+        // Connect to peer
+        function connectToPeer(peerId) {
+            const conn = appState.peer.connect(peerId, {
+                reliable: true,
+                serialization: 'json'
+            });
+            setupConnection(conn);
+        }
+
+        // Setup connection
+        function setupConnection(conn) {
+            appState.connections[conn.peer] = conn;
+
+            conn.on('open', () => {
+                // Send introduction
+                conn.send({
+                    type: 'intro',
+                    userId: appState.userId,
+                    username: appState.username,
+                    color: appState.userColor
+                });
+            });
+
+            conn.on('data', (data) => {
+                handlePeerData(data, conn);
+            });
+
+            conn.on('close', () => {
+                removeMember(conn.peer);
+                delete appState.connections[conn.peer];
+            });
+
+            conn.on('error', (error) => {
+                console.error('Connection error:', error);
+            });
+        }
+
+        // Handle peer data
+        function handlePeerData(data, conn) {
+            switch (data.type) {
+                case 'intro':
+                    addMember({
+                        userId: data.userId,
+                        username: data.username,
+                        color: data.color
+                    });
+                    // Send intro back
+                    conn.send({
+                        type: 'intro',
+                        userId: appState.userId,
+                        username: appState.username,
+                        color: appState.userColor
+                    });
+                    addSystemMessage(`${data.username} joined the chat`);
+                    break;
+
+                case 'message':
+                    addMessage(data);
+                    break;
+
+                case 'voice-join':
+                    addVoiceParticipant(data);
+                    break;
+
+                case 'voice-leave':
+                    removeVoiceParticipant(data.userId);
+                    break;
+            }
+        }
+
+        // Broadcast to all peers
+        function broadcast(data) {
+            Object.values(appState.connections).forEach(conn => {
+                if (conn.open) {
+                    conn.send(data);
+                }
+            });
+        }
+
+        // Update status
+        function updateStatus(text, connected) {
+            document.getElementById('statusText').textContent = text;
+            const dot = document.querySelector('.status-dot');
+            dot.style.background = connected ? 'var(--online)' : 'var(--accent-primary)';
+        }
+
+        // Handle message sending
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            
+            if (!text) return;
+            
+            const message = {
+                type: 'message',
+                userId: appState.userId,
+                username: appState.username,
+                color: appState.userColor,
+                text: text,
+                timestamp: Date.now()
+            };
+            
+            broadcast(message);
+            addMessage(message);
+            input.value = '';
+        }
+
+        // Add message
+        function addMessage(data) {
+            const container = document.getElementById('messagesContainer');
+            const time = new Date(data.timestamp).toLocaleTimeString('en-US', { 
+                hour: 'numeric', 
+                minute: '2-digit' 
+            });
+            
+            const messageEl = document.createElement('div');
+            messageEl.className = 'message';
+            messageEl.innerHTML = `
+                <div class="message-avatar" style="background: ${data.color}">
+                    <span>${data.username.charAt(0).toUpperCase()}</span>
+                </div>
+                <div class="message-content">
+                    <div class="message-header">
+                        <span class="message-author">${escapeHtml(data.username)}</span>
+                        <span class="message-timestamp">${time}</span>
+                    </div>
+                    <div class="message-text">${escapeHtml(data.text)}</div>
+                </div>
+            `;
+            
+            container.appendChild(messageEl);
+            scrollToBottom();
+        }
+
+        // Add system message
+        function addSystemMessage(text) {
+            const container = document.getElementById('messagesContainer');
+            const messageEl = document.createElement('div');
+            messageEl.className = 'system-message';
+            messageEl.textContent = text;
+            container.appendChild(messageEl);
+            scrollToBottom();
+        }
+
+        // Add member
+        function addMember(user) {
+            const existing = document.querySelector(`[data-user-id="${user.userId}"]`);
+            if (existing) return;
+
+            const container = document.getElementById('onlineMembers');
+            const memberEl = document.createElement('div');
+            memberEl.className = 'member-item';
+            memberEl.dataset.userId = user.userId;
+            memberEl.innerHTML = `
+                <div class="member-avatar" style="background: ${user.color}">
+                    <span>${user.username.charAt(0).toUpperCase()}</span>
+                    <div class="member-status"></div>
+                </div>
+                <div class="member-name">${escapeHtml(user.username)}</div>
+            `;
+            container.appendChild(memberEl);
+            updateOnlineCount();
+        }
+
+        // Remove member
+        function removeMember(userId) {
+            const memberEl = document.querySelector(`[data-user-id="${userId}"]`);
+            if (memberEl) {
+                const username = memberEl.querySelector('.member-name').textContent;
+                memberEl.remove();
+                addSystemMessage(`${username} left the chat`);
+                updateOnlineCount();
+            }
+        }
+
+        // Update online count
+        function updateOnlineCount() {
+            const count = document.querySelectorAll('#onlineMembers .member-item').length;
+            document.getElementById('onlineCount').textContent = count;
+        }
+
+        // Toggle voice
+        async function toggleVoice() {
+            if (!appState.inVoice) {
+                await joinVoiceChat();
+            } else {
+                leaveVoiceChat();
+            }
+        }
+
+        // Join voice chat
+        async function joinVoiceChat() {
+            try {
+                appState.localStream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    },
+                    video: false 
+                });
+                
+                appState.inVoice = true;
+                document.getElementById('voicePanel').style.display = 'block';
+                document.getElementById('voiceChannelBtn').classList.add('voice-active');
+                
+                // Add self
+                addVoiceParticipant({
+                    userId: appState.userId,
+                    username: appState.username,
+                    color: appState.userColor
+                });
+                
+                // Notify others
+                broadcast({
+                    type: 'voice-join',
+                    userId: appState.userId,
+                    username: appState.username,
+                    color: appState.userColor
+                });
+                
+                // Call all connected peers
+                Object.keys(appState.connections).forEach(peerId => {
+                    const call = appState.peer.call(peerId, appState.localStream);
+                    setupAudioConnection(call);
+                });
+                
+                setupVoiceDetection();
+                
+            } catch (error) {
+                console.error('Error accessing microphone:', error);
+                alert('Could not access your microphone. Please check your permissions.');
+            }
+        }
+
+        // Leave voice chat
+        function leaveVoiceChat() {
+            if (appState.localStream) {
+                appState.localStream.getTracks().forEach(track => track.stop());
+                appState.localStream = null;
+            }
+            
+            Object.values(appState.audioConnections).forEach(call => call.close());
+            appState.audioConnections = {};
+            
+            appState.inVoice = false;
+            document.getElementById('voicePanel').style.display = 'none';
+            document.getElementById('voiceChannelBtn').classList.remove('voice-active');
+            document.getElementById('voiceParticipants').innerHTML = '';
+            
+            broadcast({
+                type: 'voice-leave',
+                userId: appState.userId
+            });
+        }
+
+        // Setup audio connection
+        function setupAudioConnection(call) {
+            appState.audioConnections[call.peer] = call;
+
+            call.on('stream', (remoteStream) => {
+                // Play remote audio
+                const audio = new Audio();
+                audio.srcObject = remoteStream;
+                audio.play();
+            });
+
+            call.on('close', () => {
+                delete appState.audioConnections[call.peer];
+            });
+        }
+
+        // Toggle mic
+        function toggleMic() {
+            if (!appState.localStream) return;
+            
+            const audioTrack = appState.localStream.getAudioTracks()[0];
+            if (audioTrack) {
+                audioTrack.enabled = !audioTrack.enabled;
+                appState.micMuted = !audioTrack.enabled;
+                
+                const btn = document.getElementById('micBtn');
+                btn.classList.toggle('muted', appState.micMuted);
+            }
+        }
+
+        // Setup voice detection
+        function setupVoiceDetection() {
+            if (!appState.localStream) return;
+            
+            const audioContext = new AudioContext();
+            const analyser = audioContext.createAnalyser();
+            const microphone = audioContext.createMediaStreamSource(appState.localStream);
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            
+            microphone.connect(analyser);
+            analyser.fftSize = 256;
+            
+            function detectVoice() {
+                if (!appState.inVoice) return;
+                
+                analyser.getByteFrequencyData(dataArray);
+                const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
+                
+                const selfParticipant = document.querySelector(`[data-voice-user-id="${appState.userId}"]`);
+                if (selfParticipant) {
+                    if (average > 30 && !appState.micMuted) {
+                        selfParticipant.classList.add('speaking');
+                    } else {
+                        selfParticipant.classList.remove('speaking');
+                    }
+                }
+                
+                requestAnimationFrame(detectVoice);
+            }
+            
+            detectVoice();
+        }
+
+        // Add voice participant
+        function addVoiceParticipant(user) {
+            const existing = document.querySelector(`[data-voice-user-id="${user.userId}"]`);
+            if (existing) return;
+
+            const container = document.getElementById('voiceParticipants');
+            const participantEl = document.createElement('div');
+            participantEl.className = 'voice-participant';
+            participantEl.dataset.voiceUserId = user.userId;
+            participantEl.innerHTML = `
+                <div class="member-avatar" style="background: ${user.color}">
+                    <span>${user.username.charAt(0).toUpperCase()}</span>
+                    <div class="member-status"></div>
+                </div>
+                <div class="member-name">${escapeHtml(user.username)}</div>
+            `;
+            container.appendChild(participantEl);
+        }
+
+        // Remove voice participant
+        function removeVoiceParticipant(userId) {
+            const participantEl = document.querySelector(`[data-voice-user-id="${userId}"]`);
+            if (participantEl) {
+                participantEl.remove();
+            }
+        }
+
+        // Edit profile
+        function editProfile() {
+            const newName = prompt('Enter new name:', appState.username);
+            if (newName && newName.trim()) {
+                appState.username = newName.trim();
+                document.getElementById('displayUsername').textContent = appState.username;
+                document.getElementById('userAvatar').innerHTML = `<span>${appState.username.charAt(0).toUpperCase()}</span><div class="user-status"></div>`;
+                localStorage.setItem('voxcord_username', appState.username);
+                
+                // Update in member list
+                const memberEl = document.querySelector(`[data-user-id="${appState.userId}"] .member-name`);
+                if (memberEl) {
+                    memberEl.textContent = appState.username;
+                }
+            }
+        }
+
+        // Utility functions
+        function scrollToBottom() {
+            const container = document.getElementById('messagesContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Cleanup
+        window.addEventListener('beforeunload', () => {
+            if (appState.inVoice) {
+                leaveVoiceChat();
+            }
+            
+            // Remove self from room peers
+            const roomPeers = JSON.parse(localStorage.getItem(`voxcord_room_${appState.roomCode}`) || '[]');
+            const filtered = roomPeers.filter(id => id !== appState.userId);
+            localStorage.setItem(`voxcord_room_${appState.roomCode}`, JSON.stringify(filtered));
+            
+            if (appState.peer) {
+                appState.peer.destroy();
+            }
+        });
+
+        // Initialize
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
